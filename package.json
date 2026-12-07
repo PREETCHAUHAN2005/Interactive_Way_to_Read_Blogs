@@ -1,0 +1,25 @@
+{
+  "name": "founderlab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app components lib scripts tests",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
+    "account:create": "node --env-file-if-exists=.env --import tsx scripts/enroll.ts",
+    "licenses": "node scripts/licenses.mjs",
+    "test:load": "node scripts/load.mjs",
+    "ai:eval": "vitest run tests/provider.test.ts"
+  }
+}
