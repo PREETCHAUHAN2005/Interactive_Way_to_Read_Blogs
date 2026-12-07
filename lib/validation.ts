@@ -1,3 +1,4 @@
+import { validQuantity } from './calculations';
 import { z } from 'zod';
 import { difficulties, stages, type Guide } from './catalog';
 
@@ -29,6 +30,8 @@ export const attemptInput = z.strictObject({
 export function validateAnswers(input: z.infer<typeof attemptInput>, guide: Guide) {
   const values = input.answers.values;
   if (Object.keys(values).some(key => !guide.fields.some(f => f.key === key))) return 'This field is outside the saved exercise definition.';
+  for (const field of guide.fields) if (field.numeric && values[field.key] && !validQuantity(field.key, values[field.key]))
+    return 'Check the range and units for “' + field.label + '”.';
   if (input.status === 'complete') {
     const missing = guide.fields.find(f => f.required && !values[f.key]?.trim());
     if (missing) return 'Complete the field “' + missing.label + '”.';

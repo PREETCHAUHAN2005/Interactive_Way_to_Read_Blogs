@@ -31,7 +31,7 @@ function ObservationForm({ project, experiment, refresh }: { project: string; ex
 }
 export function ExperimentLog({ detail, refresh }: { detail: Detail; refresh: () => Promise<void> }) {
   return <section id="experiments"><h2>Experiment log</h2>{!detail.experiments.length && <p className="empty">Saved plans and observations will appear here.</p>}
-    {detail.experiments.map((e: Experiment)=><article key={e.id} className="form-card"><p className="eyebrow">Hypothesis{e.due_date && ' · Due '+e.due_date}</p><h3>{e.hypothesis}</h3>
+    {detail.experiments.map((e: Experiment)=><article id={'experiment-'+e.id} key={e.id} className="form-card"><p className="eyebrow">Hypothesis{e.due_date && ' · Due '+e.due_date}</p><h3>{e.hypothesis}</h3>
     <div className="comparison"><div><h4>Planned action</h4><p>{e.action}</p></div><div><h4>Expected signal</h4><p>{e.expected_signal}</p></div></div>
     {detail.observations.filter(o=>o.experiment_id===e.id).map(o=><div className="result" key={o.id}><h4>Observed · {o.created_at.slice(0,10)}</h4><p>{o.actual}</p><h4>Next investigation</h4><p>{o.next_step}</p></div>)}
     <details><summary>Record an observation</summary><ObservationForm project={detail.project.id} experiment={e.id} refresh={refresh}/></details></article>)}</section>;

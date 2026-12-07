@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState, type FormEvent } from 'react';
+import { applyTheme, type Preference } from './theme';
 import { ApiError, message, request } from './request';
 export function TextField({ label, value, onChange, hint, required = false, compact = false, max = 1600, type = 'text' }: {
   label: string; value: string; onChange: (v: string) => void; hint?: string; required?: boolean; compact?: boolean; max?: number; type?: string;
@@ -18,7 +19,10 @@ export function SignIn({ done }: { done: () => void }) {
   const [status, setStatus] = useState(''), [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const fields = new FormData(e.currentTarget); setBusy(true); setStatus('');
-    try { await request('/api/auth/sign-in/email', { email: fields.get('email'), password: fields.get('password') }); done(); }
+    try { await request('/api/auth/sign-in/email', { email: fields.get('email'), password: fields.get('password') });
+      const preference=await request<Preference>('/api/preferences').catch(()=>null);
+      if(preference?.theme) applyTheme(preference.theme);
+      done(); }
     catch (error) { setStatus(message(error)); } finally { setBusy(false); }
   }
   return <section className="form-card narrow"><p className="eyebrow">Private workspace</p><h1>Sign in</h1><p>Use the account enrolled by your workspace operator.</p><form onSubmit={submit}>
