@@ -1,0 +1,49 @@
+name: Verify FounderLab
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: founderlab
+          POSTGRES_PASSWORD: disposable_ci_database
+          POSTGRES_DB: founderlab_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://founderlab:disposable_ci_database@127.0.0.1:5432/founderlab_test
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      FOUNDERLAB_ENROLL_EMAIL: builder@example.test
+      FOUNDERLAB_ENROLL_NAME: Test builder
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: '.node-version', cache: npm }
+      - name: Generate temporary test credentials
+        run: |
+          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "FOUNDERLAB_ENROLL_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Migrate and seed twice
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+          npm run db:seed
+          npm run db:seed
+      - run: npm run account:create
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e
