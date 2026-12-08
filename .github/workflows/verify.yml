@@ -17,7 +17,7 @@ jobs:
           POSTGRES_PASSWORD: disposable_ci_database
           POSTGRES_DB: founderlab_test
         ports: ['5432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+        options: --health-cmd "pg_isready -U founderlab -d founderlab_test" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       DATABASE_URL: postgresql://founderlab:disposable_ci_database@127.0.0.1:5432/founderlab_test
       BETTER_AUTH_URL: http://127.0.0.1:3000
@@ -31,9 +31,11 @@ jobs:
         with: { node-version-file: '.node-version', cache: npm }
       - name: Generate temporary test credentials
         run: |
-          echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "FOUNDERLAB_ENROLL_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
-          echo "FOUNDERLAB_SECOND_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+          for key in BETTER_AUTH_SECRET FOUNDERLAB_ENROLL_PASSWORD FOUNDERLAB_SECOND_PASSWORD; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
       - run: npm ci
       - run: npm run licenses -- --check
       - run: npm run typecheck
@@ -62,28 +64,3 @@ jobs:
           path: test-results/**/home-*.png
           if-no-files-found: ignore
           retention-days: 7
-      - name: Review public page rendering
-        if: always()
-        run: |
-          node --input-type=module <<'JS'
-          import { glob } from 'node:fs/promises';
-          import sharp from 'sharp';
-          for await (const file of glob('test-results/**/home-*.png')) {
-            const bytes = await sharp(file).resize({width: file.includes('desktop') ? 1000 : 390}).jpeg({quality:72}).toBuffer();
-            const encoded = bytes.toString('base64');
-            for (let start = 0; start < encoded.length; start += 3500) console.log('PREVIEW_CHUNK ' + (file.includes('desktop') ? 'desktop' : 'mobile') + ' ' + encoded.slice(start,start+3500));
-          }
-          JS
-  source-review:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
-        with: { node-version-file: '.node-version', cache: npm }
-      - run: npm ci --ignore-scripts
-      - name: Check exact packages and their upstream license text
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/check-upstream-licenses.mjs

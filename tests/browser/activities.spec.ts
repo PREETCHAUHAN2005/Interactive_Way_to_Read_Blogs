@@ -11,7 +11,7 @@ test('four companion exercises persist their inputs, timezone and versioned prog
   await page.getByLabel('IANA timezone').fill('Asia/Kolkata');
   const current=page.getByRole('group',{name:'Current day'}),proposed=page.getByRole('group',{name:'Proposed day'});
   await current.getByRole('button',{name:'Add commitment'}).click();
-  await current.getByLabel('Commitment 1').fill('Office hours');
+  await current.getByRole('textbox',{name:'Commitment 1',exact:true}).fill('Office hours');
   await current.getByLabel('Starts',{exact:true}).fill('12:00');await current.getByLabel('Ends',{exact:true}).fill('13:00');
   await page.getByRole('button',{name:'Copy current day'}).click();
   await proposed.getByLabel('Starts',{exact:true}).fill('09:00');await proposed.getByLabel('Ends',{exact:true}).fill('10:00');

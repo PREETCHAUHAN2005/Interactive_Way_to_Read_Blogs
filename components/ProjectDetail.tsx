@@ -22,7 +22,7 @@ export function ProjectDetail({ id, initialGuide, log }: { id: string; initialGu
     {error && <p role="alert">{error.message} <button onClick={reload}>Retry load</button></p>}
     {log ? <><Link className="button quiet" href={'/workspace/'+id}>Open project worksheets</Link><ExperimentLog detail={data} refresh={reload}/></> :
     <><aside className="recommend"><div><p className="eyebrow">Recommended guide</p><h2>{rec.guide.title}</h2><p>{rec.reasons.join(' ') || 'A short starting exercise for an exploratory project.'}</p></div><Link href={'/explore/'+rec.guide.slug}>Open guide ↗</Link></aside>
-    <label className="field narrow">Choose an exercise<select value={guide.slug} onChange={e=>choose(e.target.value)}>{guides.map(g=><option key={g.slug} value={g.slug}>{g.activity}</option>)}</select></label>
+    <label className="field narrow">Choose an exercise<select aria-label="Choose an exercise" value={guide.slug} onChange={e=>choose(e.target.value)}>{guides.map(g=><option key={g.slug} value={g.slug}>{g.activity}</option>)}</select></label>
     <div className="work-grid"><div><Worksheet key={guide.slug+':'+guide.version+':'+(attempt?.revision??0)} project={project} guide={guide} saved={attempt} refresh={reload}/></div>
     <aside>{attempt ? <Plan key={guide.slug+':'+attempt.revision} id={id} attempt={attempt} refresh={reload}/> : <div className="form-card"><h3>Your next experiment</h3><p>Save a worksheet to turn an assumption into an editable plan.</p></div>}
     <div className="form-card"><h3>Original source</h3><p>{guide.title} · Paul Graham</p><a href={guide.url} target="_blank" rel="noreferrer">Read the original essay ↗</a></div></aside></div>

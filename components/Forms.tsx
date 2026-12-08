@@ -13,7 +13,7 @@ export function TextField({ label, value, onChange, hint, required = false, comp
     {hint && <small id={id+'-hint'}>{hint}</small>}</div>;
 }
 export function Select({ label, value, options, change }: { label: string; value: string; options: readonly string[]; change: (v: string) => void }) {
-  return <label className="field">{label}<select value={value} onChange={e=>change(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select></label>;
+  return <label className="field">{label}<select aria-label={label} value={value} onChange={e=>change(e.target.value)}>{options.map(x=><option key={x}>{x}</option>)}</select></label>;
 }
 export function SignIn({ done }: { done: () => void }) {
   const [status, setStatus] = useState(''), [busy, setBusy] = useState(false);

@@ -10,6 +10,7 @@ test('discovery, keyboard controls, source links and mobile layout',async({page}
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
   await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
   await page.screenshot({path:info.outputPath('home-mobile.png')});
   await page.getByRole('link',{name:'Explore the essays',exact:true}).click();
   await expect(page.getByText('5 of 5 guides')).toBeVisible();
