@@ -2,12 +2,16 @@ import { ZodError } from 'zod';
 import { auth } from './auth';
 
 export class RequestError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
+  constructor(readonly status: number, message: string, readonly retryAfter?: number) { super(message); }
 }
 export const privateHeaders = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
 export function json(value: unknown, status = 200) { return Response.json(value, { status, headers: privateHeaders }); }
 export function failure(error: unknown) {
-  if (error instanceof RequestError) return json({ error: error.message }, error.status);
+  if (error instanceof RequestError) {
+    const response = json({ error: error.message }, error.status);
+    if (error.retryAfter) response.headers.set('Retry-After', String(error.retryAfter));
+    return response;
+  }
   if (error instanceof ZodError) {
     const first = error.issues[0];
     return json({ error: [first.path.join('.'), first.message].filter(Boolean).join(' — ') }, 422);
@@ -54,11 +58,11 @@ export function limitWrites(key: string, maximum = 75, window = 60000) {
   const now = Date.now();
   const entry = buckets.get(key);
   if (entry && entry.until > now) {
-    if (entry.count >= maximum) throw new RequestError(429, 'Too many attempts. Wait a moment and try again.');
+    if (entry.count >= maximum) throw new RequestError(429, 'Too many attempts. Wait a moment and try again.', Math.max(1, Math.ceil((entry.until - now) / 1000)));
     entry.count++;
     return;
   }
   for (const [id, bucket] of buckets) if (bucket.until <= now) buckets.delete(id);
-  if (buckets.size >= 5000) throw new RequestError(429, 'The workspace is busy. Try again shortly.');
+  if (buckets.size >= 5000) throw new RequestError(429, 'The workspace is busy. Try again shortly.', 60);
   buckets.set(key, { count: 1, until: now + window });
 }

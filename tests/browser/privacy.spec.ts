@@ -1,18 +1,15 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { signIn } from './auth';
 import { randomUUID } from 'node:crypto';
 
 const origin=process.env.BETTER_AUTH_URL || 'http://127.0.0.1:3000';
-async function login(client: APIRequestContext, email:string, password:string) {
-  const result=await client.post('/api/auth/sign-in/email',{headers:{Origin:origin},data:{email,password}});
-  expect(result.status()).toBe(200);
-}
 function project(name:string) { return {id:randomUUID(),name,audience:'Volunteers',problem:'A missing project reference.',stage:'Exploring',goal:'Learn',constraints:'',difficulty:'Finding a problem'}; }
 test('private records, nested resources, export, conflicts and deletion respect ownership',async({playwright,request:guest})=>{
   const a=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{Origin:origin}});
   const b=await playwright.request.newContext({baseURL:origin,extraHTTPHeaders:{Origin:origin}});
   try {
-    await login(a,process.env.FOUNDERLAB_ENROLL_EMAIL!,process.env.FOUNDERLAB_ENROLL_PASSWORD!);
-    await login(b,'observer@example.test',process.env.FOUNDERLAB_SECOND_PASSWORD!);
+    await signIn(a,process.env.FOUNDERLAB_ENROLL_EMAIL!,process.env.FOUNDERLAB_ENROLL_PASSWORD!);
+    await signIn(b,'observer@example.test',process.env.FOUNDERLAB_SECOND_PASSWORD!);
     const own=project('Builder record'), foreign=project('Observer record');
     expect((await guest.post('/api/projects',{data:own})).status()).toBe(401);
     expect((await guest.post('/api/auth/sign-up/email',{data:{}})).status()).toBe(404);

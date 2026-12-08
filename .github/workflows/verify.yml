@@ -56,6 +56,24 @@ jobs:
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Restore the persisted test projects into a fresh database
+        env:
+          DATABASE_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$DATABASE_CONTAINER" pg_dump -U founderlab -d founderlab_test -Fc > "$RUNNER_TEMP/founderlab.dump"
+          docker exec "$DATABASE_CONTAINER" createdb -U founderlab founderlab_restored
+          docker exec -i "$DATABASE_CONTAINER" pg_restore -U founderlab -d founderlab_restored --no-owner --no-acl --exit-on-error < "$RUNNER_TEMP/founderlab.dump"
+          query="SELECT md5(string_agg(item, '|' ORDER BY item)) FROM (
+            SELECT 'p' || to_jsonb(p)::text AS item FROM projects p
+            UNION ALL SELECT 'a' || to_jsonb(a)::text FROM attempts a
+            UNION ALL SELECT 'e' || to_jsonb(e)::text FROM experiments e
+            UNION ALL SELECT 'o' || to_jsonb(o)::text FROM observations o
+            UNION ALL SELECT 'g' || to_jsonb(g)::text FROM guide_versions g) saved"
+          source_digest=$(docker exec "$DATABASE_CONTAINER" psql -XAt -v ON_ERROR_STOP=1 -U founderlab -d founderlab_test -c "$query")
+          restored_digest=$(docker exec "$DATABASE_CONTAINER" psql -XAt -v ON_ERROR_STOP=1 -U founderlab -d founderlab_restored -c "$query")
+          test -n "$source_digest"
+          test "$source_digest" = "$restored_digest"
+          echo "Restored project, attempt, experiment, observation and guide records match."
       - name: Save public layout previews
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,3 +82,41 @@ jobs:
           path: test-results/**/home-*.png
           if-no-files-found: ignore
           retention-days: 7
+  windows-smoke:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      FOUNDERLAB_ENROLL_EMAIL: native@example.test
+      FOUNDERLAB_ENROLL_NAME: Native Windows test
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: '.node-version', cache: npm }
+      - name: Prepare the runner's native PostgreSQL 17 service
+        shell: pwsh
+        run: |
+          Set-Service -Name postgresql-x64-17 -StartupType Manual
+          Start-Service -Name postgresql-x64-17
+          $env:PGPASSWORD = 'root'
+          $databasePassword = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+          Write-Output "::add-mask::$databasePassword"
+          & "$env:PGBIN\psql.exe" -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE founderlab LOGIN PASSWORD '$databasePassword'"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:PGBIN\createdb.exe" -h 127.0.0.1 -U postgres -O founderlab founderlab_test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "DATABASE_URL=postgresql://founderlab:$databasePassword@127.0.0.1:5432/founderlab_test" >> $env:GITHUB_ENV
+          foreach ($key in 'BETTER_AUTH_SECRET','FOUNDERLAB_ENROLL_PASSWORD') {
+            $value = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+            Write-Output "::add-mask::$value"
+            "$key=$value" >> $env:GITHUB_ENV
+          }
+      - run: npm.cmd ci
+      - run: npm.cmd run db:migrate
+      - run: npm.cmd run db:seed
+      - run: npm.cmd run account:create
+      - run: npm.cmd run build
+      - run: npx.cmd --no-install playwright install chromium
+      - run: npm.cmd run test:e2e -- tests/browser/journey.spec.ts

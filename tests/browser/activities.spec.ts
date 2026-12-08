@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { signIn } from './auth';
 import { guides } from '../../lib/catalog';
 import { randomUUID } from 'node:crypto';
 test('four companion exercises persist their inputs, timezone and versioned progress',async({page})=>{
   const origin=process.env.BETTER_AUTH_URL!;
-  expect((await page.request.post('/api/auth/sign-in/email',{headers:{Origin:origin},data:{email:process.env.FOUNDERLAB_ENROLL_EMAIL,password:process.env.FOUNDERLAB_ENROLL_PASSWORD}})).ok()).toBe(true);
+  await signIn(page.request, process.env.FOUNDERLAB_ENROLL_EMAIL!, process.env.FOUNDERLAB_ENROLL_PASSWORD!);
   const id=randomUUID(),name='Companion exercises '+id.slice(0,8);
   expect((await page.request.post('/api/projects',{headers:{Origin:origin},data:{id,name,audience:'Students',problem:'Finding lab notes',goal:'',constraints:'',difficulty:'Protecting time',stage:'Prototyping'}})).ok()).toBe(true);
   await page.goto('/workspace/'+id);
