@@ -43,7 +43,7 @@ Open [FounderLab on your computer](http://127.0.0.1:3000). Explore works before 
 | `npm run ai:eval» | Exercise the disabled provider, cancellation and mocked responses |
 | `npm run test:load» | Explicit local-only probe with ten sequential requests |
 
-See [verification and browser-test setup](docs/verification.md), [architecture and data model](docs/architecture.md), [deployment, backups and scaling](docs/scaling.md), and the [build checkpoint](docs/BUILD_STATE.md).
+The production journey has passed on native Windows and Linux. See [verification and browser-test setup](docs/verification.md), [architecture and data model](docs/architecture.md), [deployment, backups and scaling](docs/scaling.md), and the [build checkpoint](docs/BUILD_STATE.md).
 
 ## Source and model boundaries
 

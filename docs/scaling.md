@@ -6,7 +6,7 @@ Use a generic Node 24 host with a reachable PostgreSQL 17 database. Build from t
 
 1. On a build host with development dependencies installed, run `npm ci» and `npm run build».
 2. From the release directory with the same environment and dependencies, run `npm run db:migrate» then `npm run db:seed». Applied migrations are immutable. Take a backup before replacing an application version that changes the schema.
-3. Start `npm start» behind an HTTPS reverse proxy with a request-size cap and rate limits. Send health probes to `/api/health». A ready database schema returns 200. Database errors return 503. Keep the application and proxy logs free of request bodies, cookies and private URLs containing user inputs.
+3. Start `npm start» behind an HTTPS reverse proxy with a request-size cap and rate limits. Send health probes to `/api/health». A migrated database with every current exercise version seeded returns 200. Missing migrations, missing exercise versions and database errors return 503. Keep the application and proxy logs free of request bodies, cookies and private URLs containing user inputs.
 4. Enroll beta users with `npm run account:create». Give the database network access only to the app and operators. Make a test account, sign in, export an example project and verify a restore before accepting important user data.
 
 Public guide pages and immutable assets can use a CDN. Private APIs and auth responses carry `Cache-Control: private, no-store». Configure the proxy to bypass caching for `/api/*». Route an entire request through a single consistent backend version during migration.

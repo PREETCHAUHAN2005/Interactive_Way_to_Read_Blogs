@@ -32,7 +32,7 @@ MIT dependencies require retaining their copyright and permission notices. Apach
 
 Run `npm run licenses» to regenerate the [complete path-by-path inventory](dependency-inventory.md). Run `npm run licenses -- --check» to compare it against the lock. The current inventory has zero missing identifiers. The review column flags special obligations, including the LGPL libvips binaries bundled with sharp, MPL-2.0 lightningcss packages, CC-BY-4.0 browser data, Python-2.0 and BlueOak-1.0.0. Review each applicable license and attribution before redistributing binaries or a browser bundle. Retain upstream notices and account for bundled native libraries. This inventory describes the package manifests and source checks. It does not clear every downstream distribution configuration.
 
-To repeat the direct online audit after a dependency update, run `npm ci» followed by `node scripts/check-upstream-licenses.mjs». It compares the installed package to its upstream evidence and emits records with SHA-256 hashes. [Recorded review run](https://github.com/PREETCHAUHAN2005/Interactive_Way_to_Read_Blogs/actions/runs/47889647151)
+To repeat the direct online audit after a dependency update, run `npm ci» followed by `node scripts/check-upstream-licenses.mjs». It compares the installed package or retained supplemental notice to its upstream evidence, emits SHA-256 hashes, and fails if a direct record cannot be verified. All 17 direct records passed. [Recorded review run](https://github.com/PREETCHAUHAN2005/Interactive_Way_to_Read_Blogs/actions/runs/48162396083)
 
 ## FounderLab assets
 

@@ -10,6 +10,14 @@ test('private records, nested resources, export, conflicts and deletion respect 
   try {
     await signIn(a,process.env.FOUNDERLAB_ENROLL_EMAIL!,process.env.FOUNDERLAB_ENROLL_PASSWORD!);
     await signIn(b,'observer@example.test',process.env.FOUNDERLAB_SECOND_PASSWORD!);
+    const initialPreference = await (await a.get('/api/preferences')).json();
+    const otherPreference = await (await b.get('/api/preferences')).json();
+    const preferredTheme = initialPreference.theme === 'light' ? 'dark' : 'light';
+    const update = { theme: preferredTheme, revision: initialPreference.revision };
+    expect((await a.post('/api/preferences',{data:update})).status()).toBe(200);
+    expect((await a.post('/api/preferences',{data:update})).status()).toBe(409);
+    expect(await (await a.get('/api/preferences')).json()).toMatchObject({theme: preferredTheme});
+    expect(await (await b.get('/api/preferences')).json()).toEqual(otherPreference);
     const own=project('Builder record'), foreign=project('Observer record');
     expect((await guest.post('/api/projects',{data:own})).status()).toBe(401);
     expect((await guest.post('/api/auth/sign-up/email',{data:{}})).status()).toBe(404);
