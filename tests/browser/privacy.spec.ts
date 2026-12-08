@@ -18,6 +18,10 @@ test('private records, nested resources, export, conflicts and deletion respect 
     expect((await a.post('/api/projects',{data:own})).status()).toBe(201);
     expect((await b.post('/api/projects',{data:foreign})).status()).toBe(201);
     const url='/api/projects/'+own.id, other='/api/projects/'+foreign.id;
+    const brief={name:own.name,audience:own.audience,problem:own.problem,stage:own.stage,goal:'Refine the question',constraints:'One evening',difficulty:own.difficulty,version:1};
+    expect((await b.patch(url,{data:brief})).status()).toBe(404);
+    expect((await a.patch(url,{data:brief})).status()).toBe(200);
+    expect((await a.patch(url,{data:brief})).status()).toBe(409);
     const attempt={slug:'startupideas',guide_version:1,revision:0,status:'draft',answers:{values:{assumption:'first draft'}}};
     expect((await a.post(url+'/attempts',{data:attempt})).ok()).toBe(true);
     const edit={...attempt,revision:1,answers:{values:{assumption:'a new question'}}};

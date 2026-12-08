@@ -22,3 +22,18 @@ test('cancellation and oversized notes fall back without making a request',async
   expect((await evaluateSuggestion('x'.repeat(1601),provider)).kind).toBe('guided');
   expect((await evaluateSuggestion('notes',provider,AbortSignal.abort())).kind).toBe('guided');
 });
+
+test('a cancellation during generation releases the caller and signals the provider',async()=>{
+  const controller = new AbortController();
+  let received: AbortSignal | undefined;
+  const provider: SuggestionProvider = {
+    generate: (_input, signal) => {
+      received = signal;
+      return new Promise<string>(() => {});
+    }
+  };
+  const evaluation = evaluateSuggestion('A question from the worksheet', provider, controller.signal);
+  controller.abort();
+  expect((await evaluation).kind).toBe('guided');
+  expect(received?.aborted).toBe(true);
+});

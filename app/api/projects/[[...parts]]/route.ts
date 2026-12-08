@@ -1,5 +1,5 @@
 import { owner, bodyText, failure, json, limitWrites, parseJSON, privateHeaders, RequestError } from '@/lib/http';
-import { addExperiment, addObservation, createProject, getDetail, listProjects, removeProject, saveAttempt } from '@/lib/projects';
+import { addExperiment, addObservation, createProject, getDetail, listProjects, removeProject, saveAttempt, updateProject } from '@/lib/projects';
 import { uuid } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,7 @@ async function handle(req: Request, ctx: Context) {
     } else {
       const data = parseJSON(await bodyText(req));
       limitWrites('user:' + who);
+      if (req.method === 'PATCH' && parts.length === 1) return json(await updateProject(who, id, data));
       if (req.method === 'DELETE' && parts.length === 1) return json(await removeProject(who, id, data));
       if (req.method === 'POST') {
         if (!parts.length) return json(await createProject(who, data), 201);
@@ -30,4 +31,4 @@ async function handle(req: Request, ctx: Context) {
     return json({ error: 'Record unavailable.' }, 404);
   } catch (error) { return failure(error); }
 }
-export { handle as GET, handle as POST, handle as DELETE };
+export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };

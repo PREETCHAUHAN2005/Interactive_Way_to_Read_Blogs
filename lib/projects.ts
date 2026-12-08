@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { database } from './db';
 import { RequestError } from './http';
 import { guideBySlug } from './catalog';
-import { projectInput, attemptInput, deleteInput, experimentInput, observationInput, validateAnswers } from './validation';
+import { projectInput, editProjectInput, attemptInput, deleteInput, experimentInput, observationInput, validateAnswers } from './validation';
 import type { Project, Detail, Attempt, Experiment, Observation, Summary } from './types';
 
 function absent(): never { throw new RequestError(404, 'Project or record unavailable.'); }
@@ -51,6 +51,16 @@ async function withProject(owner: string, id: string, write: (tx: Transaction, p
     const project = locked.rows[0] ?? absent();
     if (await write(tx, project)) await tx.execute(sql`UPDATE projects SET version=version+1,updated_at=now() WHERE id=${id}`);
     return { id };
+  });
+}
+export async function updateProject(owner: string, id: string, data: unknown) {
+  const input = editProjectInput.parse(data);
+  return withProject(owner, id, async (tx, project) => {
+    if (input.version !== project.version) stale();
+    await tx.execute(sql`UPDATE projects SET name=${input.name}, audience=${input.audience}, problem=${input.problem},
+      stage=${input.stage}, goal=${input.goal}, constraints=${input.constraints}, difficulty=${input.difficulty}
+      WHERE id=${id} AND owner_id=${owner}`);
+    return true;
   });
 }
 export async function saveAttempt(owner: string, id: string, data: unknown) {

@@ -22,6 +22,7 @@ export const scheduleInput = z.strictObject({
     ctx.addIssue({ code: 'custom', message: 'Each commitment must fit inside the work window and end after it starts.' });
 });
 const version = z.number().int().min(1).max(2147483646);
+export const editProjectInput = projectInput.omit({ id: true }).extend({ version });
 export const attemptInput = z.strictObject({
   slug: z.string().max(64), guide_version: version, revision: z.number().int().min(0).max(2147483646),
   status: z.enum(['draft', 'complete']),

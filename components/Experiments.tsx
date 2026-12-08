@@ -3,20 +3,54 @@ import { useState, type FormEvent } from 'react';
 import type { Attempt, Detail, Experiment } from '@/lib/types';
 import { TextField } from './Forms';
 import { message, request } from './request';
+
+type PlanDraft = { hypothesis?: string; action?: string; signal: string; date: string };
+
 export function Plan({ id, attempt, refresh }: { id: string; attempt: Attempt; refresh: () => Promise<void> }) {
-  const [hypothesis,H]=useState(attempt.answers.values.assumption ?? ''), [action,A]=useState(attempt.answers.values.next ?? ''), [signal,S]=useState(''), [date,D]=useState('');
-  const [token,T]=useState(()=>crypto.randomUUID()), [status,M]=useState(''), [busy,B]=useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault(); B(true);
-    try {
-      await request('/api/projects/'+id+'/experiments',{id:token,source_slug:attempt.slug,guide_version:attempt.guide_version,hypothesis,action,expected_signal:signal,due_date:date||null});
-      T(crypto.randomUUID()); H(''); A(''); S(''); D(''); M('Experiment saved.'); await refresh();
-    } catch(e) { M(message(e)); } finally { B(false); }
+  const [draft, setDraft] = useState<PlanDraft>({ signal: '', date: '' });
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  // Untouched fields follow their worksheet. A newer worksheet revision must preserve a user's plan edits.
+  const hypothesis = draft.hypothesis ?? attempt.answers.values.assumption ?? '';
+  const action = draft.action ?? attempt.answers.values.next ?? '';
+
+  function edit(field: keyof PlanDraft, value: string) {
+    setDraft(previous => ({ ...previous, [field]: value }));
+    setStatus('Unsaved plan');
   }
-  return <form className="form-card" onSubmit={submit}><p className="eyebrow">Experiment plan</p><h2>Test an assumption</h2><p>Edit the hypothesis and decide what you will look for before you begin.</p>
-    <fieldset className="flat" disabled={busy}><TextField label="Hypothesis" value={hypothesis} onChange={H} required/><TextField label="Proposed action" value={action} onChange={A} required/>
-    <TextField label="Expected signal" value={signal} onChange={S} required/><TextField label="Target date (optional)" compact type="date" value={date} onChange={D}/>
-    <button className="button">Save experiment</button></fieldset><p role="status">{busy?'Saving…':status}</p></form>;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await request('/api/projects/' + id + '/experiments', {
+        id: requestId, source_slug: attempt.slug, guide_version: attempt.guide_version,
+        hypothesis, action, expected_signal: draft.signal, due_date: draft.date || null
+      });
+      setRequestId(crypto.randomUUID());
+      setDraft({ hypothesis: '', action: '', signal: '', date: '' });
+      setStatus('Experiment saved.');
+      await refresh();
+    } catch (error) {
+      setStatus(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form className="form-card" onSubmit={submit}>
+    <p className="eyebrow">Experiment plan</p><h2>Test an assumption</h2>
+    <p>Edit the hypothesis and decide what you will look for before you begin.</p>
+    <fieldset className="flat" disabled={busy}>
+      <TextField label="Hypothesis" value={hypothesis} onChange={value => edit('hypothesis', value)} required/>
+      <TextField label="Proposed action" value={action} onChange={value => edit('action', value)} required/>
+      <TextField label="Expected signal" value={draft.signal} onChange={value => edit('signal', value)} required/>
+      <TextField label="Target date (optional)" compact type="date" value={draft.date} onChange={value => edit('date', value)}/>
+      <button className="button">Save experiment</button>
+    </fieldset>
+    <p role="status">{busy ? 'Saving…' : status}</p>
+  </form>;
 }
 function ObservationForm({ project, experiment, refresh }: { project: string; experiment: string; refresh: () => Promise<void> }) {
   const [actual,A]=useState(''),[next,N]=useState(''),[status,S]=useState(''),[busy,B]=useState(false),[token,T]=useState(()=>crypto.randomUUID());

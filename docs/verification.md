@@ -8,14 +8,15 @@ GitHub Actions builds the production app and exercises it against a fresh Postgr
 | --- | --- |
 | Domain and provider | Recommendations and their reasons, draft vs complete answers, time arithmetic, invalid inputs, overlapping commitments, and mocked/disabled model behavior. |
 | Migrations and seeding | Schema created on an empty database; migrations and seeds run twice with no duplicate guides or reinterpreted answers. |
-| Private browser journey | A real enrolled account signs in, creates a project, saves and resumes a draft, completes an exercise, saves a plan and records an observation. The test reloads and compares actual and expected results. |
+| Private browser journey | A real enrolled account signs in, creates a project, saves and resumes a draft, completes an exercise, saves a plan and records an observation. The test simulates a connection loss, retries the draft, preserves the editable plan through a worksheet save, reloads, and compares actual and expected results. |
 | Remaining exercises | Schedule edits use ordinary keyboard-accessible controls. Timezone, longest block and the other three completed activities survive persistence checks. |
 | Discovery | Title and content search, compound filters, all five canonical source links, keyboard skip link, 390-pixel layout, sample calculator, light-theme persistence. |
+| Version history | Two synthetic revisions of one exercise retain different questions, answers, statuses, counts and exported definitions. |
 | Authorization | Two authenticated contexts and a guest exercise nested operations, export, deletion and sign-out. The same test checks CSRF rejection, body-size enforcement, cross-project experiment identity, concurrent edits, idempotent append and private response headers. |
 
 ## Run the checks locally
 
-From the project root, run `npm run typecheck», `npm run lint», `npm test» and `npm run build». The browser suite uses a separate PostgreSQL database and two disposable enrolled accounts. It creates and deletes fixture records and should be run on a dedicated test instance.
+From the project root, run `npm run typecheck», `npm run lint», `npm test» and `npm run build». The browser suite uses a separate PostgreSQL database whose name ends in `_test» and two disposable enrolled accounts. It creates and deletes fixture records and should be run on a dedicated test instance.
 
 1. Set `DATABASE_URL», `BETTER_AUTH_URL=http://127.0.0.1:3000» and a temporary `BETTER_AUTH_SECRET» in the PowerShell environment. Use a fresh database such as `founderlab_test». CLI setup also reads `.env», but Playwright and its test credentials use process environment variables.
 2. Run `npm run db:migrate» and `npm run db:seed». Set `FOUNDERLAB_ENROLL_EMAIL=builder@example.test», `FOUNDERLAB_ENROLL_NAME=Test builder» and a temporary `FOUNDERLAB_ENROLL_PASSWORD» in the shell. Run `npm run account:create».

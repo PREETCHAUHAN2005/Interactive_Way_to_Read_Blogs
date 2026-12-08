@@ -1,0 +1,25 @@
+name: Review dependency licenses
+on:
+  pull_request:
+    paths:
+      - 'package*.json'
+      - 'scripts/check-upstream-licenses.mjs'
+      - 'third-party/**'
+      - '.github/workflows/license-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: '.node-version', cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: Compare the lock, release licenses and retained notices
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-upstream-licenses.mjs

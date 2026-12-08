@@ -49,7 +49,11 @@ for(const name of names){
     const upstream=await readURL(url);
     if(upstream&&classify(upstream)===item.license){source={url,sha256:digest(upstream)};break;}
   }
+  const supplied = name==='drizzle-orm' && !bundled ? await readFile('third-party/drizzle-orm-LICENSE.txt','utf8') : null;
+  const suppliedMatches = Boolean(supplied && source && digest(supplied)===source.sha256);
   const record={name,version:item.version,license:item.license,repo,provenance,source,packageLicense:bundled??null,packageSha256:packageText?digest(packageText):null,
-    verified:Boolean(source&&classify(packageText)===item.license&&metadata.dist?.integrity===item.integrity)};
+    supplementalNotice:suppliedMatches,
+    verified:Boolean(source&&(classify(packageText)===item.license||suppliedMatches)&&metadata.dist?.integrity===item.integrity)};
   console.log('LICENSE_EVIDENCE '+JSON.stringify(record));
+  if (!record.verified) process.exitCode=1;
 }

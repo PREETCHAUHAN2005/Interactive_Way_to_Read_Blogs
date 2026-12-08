@@ -29,6 +29,11 @@ test('four companion exercises persist their inputs, timezone and versioned prog
     await page.getByRole('button',{name:'Complete worksheet'}).click();
     await expect(page.getByText('Saved · complete',{exact:true})).toBeVisible();
   }
+  await page.getByText('Project brief',{exact:true}).click();
+  await page.getByRole('button',{name:'Edit brief',exact:true}).click();
+  await page.getByLabel('Current difficulty',{exact:true}).selectOption('Choosing a direction');
+  await page.getByRole('button',{name:'Save project brief'}).click();
+  await expect(page.getByRole('heading',{name:'How to Do Great Work',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Progress',exact:true}).click();
   await expect(page.getByRole('link').filter({hasText:name})).toContainText('4 complete');
 });

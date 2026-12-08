@@ -30,7 +30,7 @@ A project references its owner's authenticated user ID. Attempts reference the p
 
 All nested operations first verify the project owner. An observation write also verifies that the experiment belongs to that project. Private responses use `private, no-store». Writes compare the request origin and enforce a bounded JSON body. Never log note bodies, passwords or tokens.
 
-A project row lock serializes nested writes and deletion. Worksheet revisions reject stale edits with HTTP 409. New project, experiment and observation submissions keep a stable UUID across retries. Experiments preserve their original hypothesis, action and expected signal. Observations append a separate actual result and next question. JSON export uses a repeatable-read snapshot. Deletion requires the project name and its current version and cascades through its children.
+A project row lock serializes nested writes and deletion. Project brief and worksheet revisions reject stale edits with HTTP 409. New project, experiment and observation submissions keep a stable UUID across retries. Experiments preserve their original hypothesis, action and expected signal. Observations append a separate actual result and next question. JSON export uses a repeatable-read snapshot. Deletion requires the project name and its current version and cascades through its children.
 
 ## Initial operating bounds
 
